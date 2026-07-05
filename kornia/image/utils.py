@@ -16,6 +16,7 @@
 #
 
 
+import inspect
 from functools import wraps
 from typing import Any, Callable, List, Optional
 
@@ -309,18 +310,28 @@ def perform_keep_shape_image(f: Callable[..., torch.Tensor]) -> Callable[..., to
     It works by first viewing the image as `(B, C, H, W)`, applying the function and re-viewing the image as original
     shape.
     """
+    sig = inspect.signature(f)
+    first_arg_name = next(iter(sig.parameters.keys()))
 
     @wraps(f)
-    def _wrapper(input: torch.Tensor, *args: Any, **kwargs: Any) -> torch.Tensor:
-        if not isinstance(input, torch.Tensor):
-            raise TypeError(f"Input input type is not a torch.Tensor. Got {type(input)}")
+    def _wrapper(*args: Any, **kwargs: Any) -> torch.Tensor:
+        if args:
+            input_tensor = args[0]
+            args = args[1:]
+        elif first_arg_name in kwargs:
+            input_tensor = kwargs.pop(first_arg_name)
+        else:
+            raise TypeError(f"{f.__name__}() missing 1 required positional argument: '{first_arg_name}'")
 
-        if input.shape.numel() == 0:
+        if not isinstance(input_tensor, torch.Tensor):
+            raise TypeError(f"Input type is not a torch.Tensor. Got {type(input_tensor)}")
+
+        if input_tensor.shape.numel() == 0:
             raise ValueError("Invalid input tensor, it is empty.")
 
-        input_shape = input.shape
-        input = _to_bchw(input)  # view input as (B, C, H, W)
-        output = f(input, *args, **kwargs)
+        input_shape = input_tensor.shape
+        input_tensor = _to_bchw(input_tensor)  # view input as (B, C, H, W)
+        output = f(input_tensor, *args, **kwargs)
         if len(input_shape) == 3:
             output = output[0]
 
@@ -341,18 +352,28 @@ def perform_keep_shape_video(f: Callable[..., torch.Tensor]) -> Callable[..., to
     It works by first viewing the image as `(B, C, D, H, W)`, applying the function and re-viewing the image as original
     shape.
     """
+    sig = inspect.signature(f)
+    first_arg_name = next(iter(sig.parameters.keys()))
 
     @wraps(f)
-    def _wrapper(input: torch.Tensor, *args: Any, **kwargs: Any) -> torch.Tensor:
-        if not isinstance(input, torch.Tensor):
-            raise TypeError(f"Input input type is not a torch.Tensor. Got {type(input)}")
+    def _wrapper(*args: Any, **kwargs: Any) -> torch.Tensor:
+        if args:
+            input_tensor = args[0]
+            args = args[1:]
+        elif first_arg_name in kwargs:
+            input_tensor = kwargs.pop(first_arg_name)
+        else:
+            raise TypeError(f"{f.__name__}() missing 1 required positional argument: '{first_arg_name}'")
 
-        if input.numel() == 0:
+        if not isinstance(input_tensor, torch.Tensor):
+            raise TypeError(f"Input type is not a torch.Tensor. Got {type(input_tensor)}")
+
+        if input_tensor.numel() == 0:
             raise ValueError("Invalid input tensor, it is empty.")
 
-        input_shape = input.shape
-        input = _to_bcdhw(input)  # view input as (B, C, D, H, W)
-        output = f(input, *args, **kwargs)
+        input_shape = input_tensor.shape
+        input_tensor = _to_bcdhw(input_tensor)  # view input as (B, C, D, H, W)
+        output = f(input_tensor, *args, **kwargs)
         if len(input_shape) == 4:
             output = output[0]
 
