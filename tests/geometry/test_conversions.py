@@ -143,6 +143,11 @@ class TestQuaternionToAngleAxis(BaseTester):
         axis_angle = kornia.geometry.conversions.quaternion_to_axis_angle(quaternion)
         assert axis_angle.shape == (batch_size, 3)
 
+    def test_nan(self, device, dtype):
+        quaternion = torch.tensor((float("nan"), 0.0, 0.0, 0.0), device=device, dtype=dtype)
+        axis_angle = kornia.geometry.conversions.quaternion_to_axis_angle(quaternion)
+        assert torch.isnan(axis_angle).all()
+
     def test_unit_quaternion(self, device, dtype, atol, rtol):
         quaternion = torch.tensor((1.0, 0.0, 0.0, 0.0), device=device, dtype=dtype)
         expected = torch.tensor((0.0, 0.0, 0.0), device=device, dtype=dtype)

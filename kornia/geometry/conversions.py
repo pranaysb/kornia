@@ -655,7 +655,11 @@ def quaternion_to_axis_angle(quaternion: torch.Tensor) -> torch.Tensor:
     )
 
     k_pos: torch.Tensor = two_theta / sin_theta
-    k_neg: torch.Tensor = 2.0 * torch.ones_like(sin_theta)
+    k_neg: torch.Tensor = torch.where(
+        torch.isnan(cos_theta),
+        torch.tensor(float("nan"), device=cos_theta.device, dtype=cos_theta.dtype),
+        2.0 * torch.ones_like(sin_theta),
+    )
     k: torch.Tensor = torch.where(sin_squared_theta > 0.0, k_pos, k_neg)
 
     axis_angle: torch.Tensor = torch.zeros_like(quaternion)[..., :3]
