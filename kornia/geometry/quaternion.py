@@ -25,7 +25,7 @@ from typing import Any, Optional, Tuple, Union
 import torch
 from torch import nn
 
-from kornia.core.check import KORNIA_CHECK_TYPE
+from kornia.core.check import KORNIA_CHECK_SHAPE, KORNIA_CHECK_TYPE
 from kornia.geometry.conversions import (
     axis_angle_to_quaternion,
     euler_from_quaternion,
@@ -94,7 +94,7 @@ class Quaternion(nn.Module):
         super().__init__()
         if not isinstance(data, (torch.Tensor, nn.Parameter)):
             raise TypeError(f"Expected torch.Tensor or nn.Parameter, got {type(data)}")
-        # KORNIA_CHECK_SHAPE(data, ["B", "4"])  # FIXME: resolve shape bugs. @edgarriba
+        KORNIA_CHECK_SHAPE(data, ["*", "4"])
         self._data = data
 
     def to(self, *args: Any, **kwargs: Any) -> "Quaternion":
